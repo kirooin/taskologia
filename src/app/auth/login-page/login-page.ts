@@ -1,12 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { passwordNameValidatorSignal } from './login-validation';
 import { email, form, FormField, FormRoot, minLength, required } from '@angular/forms/signals';
-
-type loginData = {
-  email: string;
-  password: string;
-};
+import { LoginFormModel } from '../user';
+import { AuthStore } from '../auth-store';
+import { ActivatedRoute, Router } from '@angular/router';
 
 @Component({
   imports: [ReactiveFormsModule, FormRoot, FormField],
@@ -16,7 +14,11 @@ type loginData = {
   standalone: true,
 })
 export class LoginPage {
-  loginModel = signal<loginData>({
+  private readonly authStore = inject(AuthStore);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  loginModel = signal<LoginFormModel>({
     email: '',
     password: '',
   });
@@ -28,17 +30,27 @@ export class LoginPage {
       email(schemaPath.email, { message: 'Введите корректный email' });
 
       required(schemaPath.password, { message: 'Введите пароль' });
-      minLength(schemaPath.password, 6, { message: 'Пароль должен быть больше 6 символов' });
+      minLength(schemaPath.password, 6, { message: 'Пароль должен содержать минимум 6 символов' });
       passwordNameValidatorSignal(schemaPath.password);
     },
     {
       submission: {
         action: async (field) => {
-          if (this.loginForm().invalid()) {
-            this.loginForm().touched();
-            return;
+          const { email, password } = this.loginModel();
+          const isLoggedIn = this.authStore.login(email, password);
+
+          if (!isLoggedIn) {
+            return {
+              kind: 'login-error',
+              message: 'Неверный логин или пароль',
+              field: field,
+            };
           }
-          console.log(this.loginForm().value());
+
+          const redirectUrl = this.route.snapshot.queryParamMap.get('redirectUrl') || 'tasks';
+
+          await this.router.navigateByUrl(redirectUrl);
+          return;
         },
       },
     },

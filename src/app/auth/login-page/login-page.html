@@ -10,6 +10,7 @@
 
     <div class="login__field">
       <input class="form-input login__input" id="email"
+             [class.form-input_invalid]="loginForm.email().invalid() && loginForm.email().touched()"
              placeholder="Введите E-mail" type="email" [formField]="loginForm.email">
 
       @if (loginForm.email().invalid() && loginForm.email().touched()) {
@@ -24,7 +25,9 @@
 
     <div class="login__field">
       <input class="form-input login__input" id="password"
-             placeholder="Введите Пароль" type="password" [formField]="loginForm.password">
+             placeholder="Введите Пароль" type="password"
+             [class.form-input_invalid]="loginForm.password().invalid() && loginForm.password().touched()"
+             [formField]="loginForm.password">
 
       @if (loginForm.password().invalid() && loginForm.password().touched()) {
         <div class="form-error">
@@ -34,6 +37,14 @@
         </div>
       }
     </div>
-    <button class="button login__button" [disabled]="loginForm().invalid()">Войти</button>
+    <button class="button login__button" [disabled]="loginForm().invalid() || loginForm().submitting()">Войти</button>
+
+    @if (loginForm().errors().length > 0) {
+      <div class="form-error login__common-error">
+        @for (error of loginForm().errors(); track error) {
+          <span>{{ error.message }}</span>
+        }
+      </div>
+    }
   </form>
 </div>
