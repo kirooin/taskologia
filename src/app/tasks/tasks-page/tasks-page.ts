@@ -6,6 +6,7 @@ import { TaskQuickForm } from '../task-quick-form/task-quick-form';
 import { TooltipDirective } from '../../shared/ui/tooltip';
 import { TaskStore } from '../task-store';
 import { Task } from '../task';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 
 @Component({
   imports: [TaskCard, TaskDetails, TaskFullForm, TaskQuickForm, TooltipDirective],
@@ -17,6 +18,8 @@ export class TasksPage {
   @ViewChild(TaskDetails) taskDetails?: TaskDetails;
 
   private readonly taskStore = inject(TaskStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   tasks = this.taskStore.tasks;
   selectedTask = this.taskStore.selectedTask;
@@ -24,6 +27,33 @@ export class TasksPage {
 
   isTaskFullFormOpened = signal<boolean>(false);
   editingTask = signal<Task | null>(null);
+
+  constructor() {
+    this.route.params.subscribe((params) => {
+      this.updateSelectedTaskFromRoute(params);
+    });
+  }
+
+
+  private updateSelectedTaskFromRoute(params: Params): void {
+    const id = params['id'];
+
+    if (!id) {
+      this.taskStore.selectTask(null);
+      return;
+    }
+
+    const taskId = Number(id);
+    const task = this.tasks().find((task) => task.id === taskId) || null;
+
+    if (!task) {
+      this.taskStore.selectTask(null);
+      this.router.navigate(['/tasks']);
+      return;
+    }
+
+    this.taskStore.selectTask(task);
+  }
 
   toggleTask(task: Task) {
     this.taskStore.toggleTask(task);
@@ -34,10 +64,23 @@ export class TasksPage {
   }
 
   selectTask(task: Task | null): void {
-    const taskSelected = this.taskStore.selectTask(task);
-    if (!taskSelected) {
-      this.taskDetails?.highLightPanel();
+    if (!task) {
+      this.router.navigate(['/tasks']);
+      return;
     }
+
+    if (this.selectedTask()?.id === task.id) {
+      this.taskDetails?.highLightPanel();
+      return;
+    }
+
+    this.router.navigate(['/tasks', task.id]);
+
+    // const taskSelected = this.taskStore.selectTask(task);
+    //
+    // if (!taskSelected) {
+    //   this.taskDetails?.highLightPanel();
+    // }
   }
 
   editTask(task: Task): void {

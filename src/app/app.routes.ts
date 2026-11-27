@@ -1,23 +1,33 @@
 import { Routes } from '@angular/router';
-import { TasksPage } from './tasks/tasks-page/tasks-page';
-import { LoginPage } from './auth/login-page/login-page';
-import { CalendarPage } from './calendar/calendar-page/calendar-page';
-import { MainLayout } from './layout/main-layout/main-layout';
-import { NotFoundPage } from './pages/not-found-page/not-found-page';
 import { authGuard } from './auth/auth-guard';
 import { authGuestGuard } from './auth/auth-guest-guard';
 
 export const routes: Routes = [
-  { path: 'login', canActivate: [authGuestGuard], component: LoginPage },
+  {
+    path: 'login',
+    canActivate: [authGuestGuard],
+    loadComponent: () => import('./auth/login-page/login-page').then((m) => m.LoginPage),
+  },
   { path: '', redirectTo: '/tasks', pathMatch: 'full' },
   {
     path: '',
-    component: MainLayout,
+    loadComponent: () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout),
     canActivateChild: [authGuard],
     children: [
-      { path: 'tasks', component: TasksPage },
-      { path: 'calendar', component: CalendarPage },
+      {
+        path: 'tasks',
+        loadChildren: () => import('./tasks/tasks.routes').then((m) => m.tasksRoutes),
+      },
+      {
+        path: 'calendar',
+        loadComponent: () =>
+          import('./calendar/calendar-page/calendar-page').then((m) => m.CalendarPage),
+      },
     ],
   },
-  { path: '**', component: NotFoundPage },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./pages/not-found-page/not-found-page').then((m) => m.NotFoundPage),
+  },
 ];
