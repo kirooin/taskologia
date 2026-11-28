@@ -1,4 +1,4 @@
-import { Component, inject, signal, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { TaskCard } from '../task-card/task-card';
 import { TaskDetails } from '../task-details/task-details';
 import { TaskFullForm } from '../task-full-form/task-full-form';
@@ -14,7 +14,7 @@ import { ActivatedRoute, Params, Router } from '@angular/router';
   styleUrl: './tasks-page.scss',
   templateUrl: './tasks-page.html',
 })
-export class TasksPage {
+export class TasksPage implements OnInit {
   @ViewChild(TaskDetails) taskDetails?: TaskDetails;
 
   private readonly taskStore = inject(TaskStore);
@@ -22,18 +22,20 @@ export class TasksPage {
   private readonly router = inject(Router);
 
   tasks = this.taskStore.tasks;
+  tasksError = this.taskStore.tasksError;
+
   selectedTask = this.taskStore.selectedTask;
   activeTasksCount = this.taskStore.activeTasksCount;
 
   isTaskFullFormOpened = signal<boolean>(false);
   editingTask = signal<Task | null>(null);
 
-  constructor() {
-    this.route.params.subscribe((params) => {
+  ngOnInit() {
+    this.taskStore.loadTasks();
+    this.route.queryParams.subscribe((params) => {
       this.updateSelectedTaskFromRoute(params);
     });
   }
-
 
   private updateSelectedTaskFromRoute(params: Params): void {
     const id = params['id'];
@@ -74,13 +76,7 @@ export class TasksPage {
       return;
     }
 
-    this.router.navigate(['/tasks', task.id]);
-
-    // const taskSelected = this.taskStore.selectTask(task);
-    //
-    // if (!taskSelected) {
-    //   this.taskDetails?.highLightPanel();
-    // }
+    this.router.navigate(['/tasks'], { queryParams: { id: task.id } });
   }
 
   editTask(task: Task): void {
