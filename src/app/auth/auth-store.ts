@@ -1,42 +1,55 @@
 import { computed, inject, Service, signal } from '@angular/core';
-import { User } from './user';
+import { LoginResponse, User } from './user';
 import { LocalStorage } from '../shared/local-storage';
 import { AuthRepository } from './auth-repository';
 
 @Service()
 export class AuthStore {
-  private readonly tokenKey = 'token';
+  private readonly accessTokenKey = 'access';
+  private readonly refreshTokenKey = 'refresh';
   private readonly userKey = 'user';
 
   private readonly localStorage = inject(LocalStorage);
   private readonly authRepository = inject(AuthRepository);
 
-  private token = signal<string | null>(this.localStorage.getItem(this.tokenKey));
+  public accessToken = signal<string | null>(this.localStorage.getItem(this.accessTokenKey));
+  public refreshToken = signal<string | null>(this.localStorage.getItem(this.refreshTokenKey));
   user = signal<User | null>(this.localStorage.getItem(this.userKey));
 
-  isLoggedIn = computed(() => !!this.token());
+  isLoggedIn = computed(() => !!this.accessToken());
 
-  login(email: string, password: string): boolean {
-    const response = this.authRepository.login(email, password);
+  login(email: string, password: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.authRepository.login(email, password).subscribe({
+        next: (response: LoginResponse) => {
+          this.localStorage.setItem(this.accessTokenKey, response.token);
+          this.localStorage.setItem(this.refreshTokenKey, response.refreshToken);
+          this.localStorage.setItem(this.userKey, response.user);
 
-    if (!response) {
-      return false;
-    }
+          this.accessToken.set(response.token);
+          this.refreshToken.set(response.refreshToken);
+          this.user.set(response.user);
 
-    this.localStorage.setItem(this.tokenKey, response.token);
-    this.localStorage.setItem(this.userKey, response.user);
-
-    this.token.set(response.token);
-    this.user.set(response.user);
-
-    return true;
+          resolve();
+        },
+        error: reject,
+      });
+    });
   }
 
   logout(): void {
-    this.localStorage.removeItem(this.tokenKey);
+    const refreshToken = this.refreshToken();
+
+    this.localStorage.removeItem(this.accessTokenKey);
+    this.localStorage.removeItem(this.refreshTokenKey);
     this.localStorage.removeItem(this.userKey);
 
-    this.token.set(null);
+    this.accessToken.set(null);
+    this.refreshToken.set(null);
     this.user.set(null);
+
+    if (refreshToken) {
+      this.authRepository.logout(refreshToken).subscribe(() => {});
+    }
   }
 }
