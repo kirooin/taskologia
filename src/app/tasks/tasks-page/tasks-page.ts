@@ -30,8 +30,8 @@ export class TasksPage implements OnInit {
   isTaskFullFormOpened = signal<boolean>(false);
   editingTask = signal<Task | null>(null);
 
-  ngOnInit() {
-    this.taskStore.loadTasks();
+  async ngOnInit() {
+    await this.taskStore.loadTasks();
     this.route.queryParams.subscribe((params) => {
       this.updateSelectedTaskFromRoute(params);
     });

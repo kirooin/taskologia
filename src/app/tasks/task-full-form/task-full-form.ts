@@ -31,25 +31,26 @@ export class TaskFullForm implements OnInit {
     {
       submission: {
         action: async (field) => {
-          const editingTask = this.task();
-          const value = field().value();
+          try {
+            const editingTask = this.task();
+            const value = field().value();
 
-          const taskData = {
-            ...value,
-            deadline: value.deadline ? formatDateTimeLocalToIso(value.deadline) : null,
-          };
-          const success = editingTask
-            ? this.taskStore.updateTask(editingTask.id, taskData)
-            : this.taskStore.addTask(taskData);
+            const taskData = {
+              ...value,
+              deadline: value.deadline ? formatDateTimeLocalToIso(value.deadline) : null,
+            };
+            editingTask
+              ? await this.taskStore.updateTask(editingTask.id, taskData)
+              : await this.taskStore.addTask(taskData);
+            return this.close();
 
-          if (!success) {
+          } catch (e) {
             return {
               kind: 'save-error',
               message: 'Не удалось сохранить задачу',
               fieldTree: field,
             };
           }
-          return this.close();
         },
       },
     },
