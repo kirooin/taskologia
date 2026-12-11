@@ -8,6 +8,7 @@ import { TaskStore } from '../task-store';
 import { Task } from '../task';
 import { ActivatedRoute, Params, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { switchMap } from 'rxjs';
 
 @Component({
   imports: [TaskCard, TaskDetails, TaskFullForm, TaskQuickForm, TooltipDirective],
@@ -18,7 +19,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 export class TasksPage implements OnInit {
   @ViewChild(TaskDetails) taskDetails?: TaskDetails;
 
-  private readonly destroyRef = inject(DestroyRef)
+  private readonly destroyRef = inject(DestroyRef);
   private readonly taskStore = inject(TaskStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -32,11 +33,17 @@ export class TasksPage implements OnInit {
   isTaskFullFormOpened = signal<boolean>(false);
   editingTask = signal<Task | null>(null);
 
-  async ngOnInit() {
-    await this.taskStore.loadTasks();
-    this.route.queryParams.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      this.updateSelectedTaskFromRoute(params);
-    });
+  ngOnInit() {
+    this.taskStore
+      .loadTasks()
+      .pipe(
+        switchMap(() => this.route.queryParams),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (params) => this.updateSelectedTaskFromRoute(params),
+        error: (error) => console.error('Ошибка загрузки задач: ', error),
+      });
   }
 
   private updateSelectedTaskFromRoute(params: Params): void {
@@ -60,11 +67,11 @@ export class TasksPage implements OnInit {
   }
 
   toggleTask(task: Task) {
-    this.taskStore.toggleTask(task);
+    this.taskStore.toggleTask(task).subscribe();
   }
 
   deleteTask(id: number) {
-    this.taskStore.deleteTask(id);
+    this.taskStore.deleteTask(id).subscribe();
   }
 
   selectTask(task: Task | null): void {

@@ -4,6 +4,7 @@ import { form, FormField, FormRoot, minLength, required } from '@angular/forms/s
 import { TaskStore } from '../task-store';
 import { NgClass } from '@angular/common';
 import { formatDateTimeLocalToIso, formatIsoToDateTimeLocal } from './deadline-date-format';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   imports: [FormRoot, FormField, NgClass],
@@ -39,11 +40,11 @@ export class TaskFullForm implements OnInit {
               ...value,
               deadline: value.deadline ? formatDateTimeLocalToIso(value.deadline) : null,
             };
-            editingTask
-              ? await this.taskStore.updateTask(editingTask.id, taskData)
-              : await this.taskStore.addTask(taskData);
+            const saveTask$ = editingTask
+              ? this.taskStore.updateTask(editingTask.id, taskData)
+              : this.taskStore.addTask(taskData);
+            await firstValueFrom(saveTask$)
             return this.close();
-
           } catch (e) {
             return {
               kind: 'save-error',

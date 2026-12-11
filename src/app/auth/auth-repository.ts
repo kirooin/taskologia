@@ -1,6 +1,6 @@
 import { inject, Service } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { LoginResponse } from './user';
+import { LoginResponse, RefreshTokenResponse } from './user';
 import { Observable } from 'rxjs';
 import { SKIT_AUTH } from './auth-interceptor';
 import { API_URL } from '../app.config';
@@ -22,6 +22,16 @@ export class AuthRepository {
   logout(refreshToken: string): Observable<void> {
     return this.http.post<void>(
       `${this.apiUrl}/auth/logout`,
+      { refreshToken },
+      {
+        context: new HttpContext().set(SKIT_AUTH, true),
+      },
+    );
+  }
+
+  refreshToken(refreshToken: string): Observable<RefreshTokenResponse> {
+    return this.http.post<RefreshTokenResponse>(
+      `${this.apiUrl}/auth/refresh`,
       { refreshToken },
       {
         context: new HttpContext().set(SKIT_AUTH, true),

@@ -5,6 +5,7 @@ import { TaskStore } from '../task-store';
 import { LocalStorage } from '../../shared/local-storage';
 import { TooltipDirective } from '../../shared/ui/tooltip';
 import { ShowIfValueDirective } from '../../shared/ui/show-if-value';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   imports: [FormField, FormRoot, TooltipDirective, ShowIfValueDirective],
@@ -39,7 +40,7 @@ export class TaskQuickForm {
         action: async (field) => {
           try {
             const value = field().value();
-            await this.taskStore.addTask(value);
+            await firstValueFrom(this.taskStore.addTask(value));
 
             field().reset({
               title: '',
